@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  email         String          @unique
+  phone         String?
+  name          String
+  password      String?
+  role          Role            @default(USER)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  questionnaires Questionnaire[]
+}
+
+model Questionnaire {
+  id        String              @id @default(cuid())
+  userId    String?
+  user      User?               @relation(fields: [userId], references: [id])
+  answers   Json
+  score     Int                 @default(0)
+  status    QuestionnaireStatus @default(PENDING)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  lead      Lead?
+}
+
+model Advisor {
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  password        String
+  phone           String?
+  active          Boolean    @default(true)
+  experienceYears Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  leads           Lead[]
+  feedbacks       Feedback[]
+}
+
+model Lead {
+  id               String      @id @default(cuid())
+  questionnaireId  String      @unique
+  questionnaire    Questionnaire @relation(fields: [questionnaireId], references: [id])
+  advisorId        String?
+  advisor          Advisor?    @relation(fields: [advisorId], references: [id])
+  status           LeadStatus  @default(PENDING)
+  conversationDate DateTime?
+  billable         Boolean     @default(false)
+  amount           Float       @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  feedback         Feedback?
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  leadId    String   @unique
+  lead      Lead     @relation(fields: [leadId], references: [id])
+  advisorId String
+  advisor   Advisor  @relation(fields: [advisorId], references: [id])
+  rating    Int
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+  ADVISOR
+}
+
+enum QuestionnaireStatus {
+  PENDING
+  COMPLETED
+  QUALIFIED
+  DISQUALIFIED
+}
+
+enum LeadStatus {
+  PENDING
+  APPROVED
+  SENT
+  CONTACTED
+  COMPLETED
+  REJECTED
+}
